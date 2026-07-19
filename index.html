@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agenda Digital - INSTRUTOR AUTONOMO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #0033ff; /* Azul CNH Oficial */
+            --accent: #e8c348;  /* Dourado CNH */
+            --green: #00a82d;   /* Verde CNH */
+            --bg: #f1f5f9;
+            --glass: rgba(255, 255, 255, 0.98);
+            --text-main: #0f172a;
+            --text-sub: #475569;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            background: var(--bg); 
+            color: var(--text-main); 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            display: flex; justify-content: center; min-height: 100vh; 
+        }
+        
+        .app-container { 
+            width: 100%; max-width: 430px; background: var(--bg); 
+            display: flex; flex-direction: column;
+            position: relative;
+        }
+
+         header { 
+            padding: 20px 20px; 
+            background: white;
+            border-radius: 0 0 40px 40px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            z-index: 10;
+        }
+
+        .logo-img {
+            width: 220px; 
+            height:  auto;
+            margin:  auto;
+            border-radius: 40px; 
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.05));
+        }
+
+        main { padding: 1px 20px; flex-grow: 1; }
+        .hidden { display: none !important; }
+
+        .card-ui { 
+            background: var(--glass); 
+            border-radius: 28px; padding: 24px; 
+            margin-bottom: 20px; border: 1px solid white;
+            box-shadow: var(--shadow);
+        }
+
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .mes-nome { font-weight: 800; color: var(--primary); text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; }
+        .nav-btn { cursor: pointer; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: #fff; border-radius: 14px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #f1f5f9; }
+        .nav-btn.disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+        .weekday { font-size: 0.7rem; color: var(--text-sub); font-weight: 800; text-align: center; padding-bottom: 12px; }
+        .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .day.disabled { opacity: 0.25; cursor: not-allowed; text-decoration: line-through; }
+        .day.selected { background: var(--primary); color: white; transform: scale(1.1); box-shadow: 0 10px 15px -3px rgba(0, 51, 255, 0.3); }
+        .day.has-event { border: 2px solid var(--green); color: var(--green); font-weight: 800; }
+        .day.has-event.selected { color: white; }
+
+        .btn { 
+            width: 100%; padding: 20px; border-radius: 20px; font-weight: 800; 
+            cursor: pointer; border: none; font-size: 1rem; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 10px 20px rgba(0, 51, 255, 0.2); }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-outline { background: white; color: var(--primary); border: 2px solid #e2e8f0; margin-top: 12px; }
+        .btn-success { background: var(--green); color: white; box-shadow: 0 10px 20px rgba(0, 168, 45, 0.2); }
+        
+        .label-modern { font-size: 0.75rem; font-weight: 800; color: var(--text-sub); text-transform: uppercase; margin: 25px 0 12px 5px; display: block; letter-spacing: 1.5px; }
+        
+        select, input { 
+            width: 100%; background: white; border: 2px solid #f1f5f9; 
+            padding: 18px; border-radius: 18px; margin-bottom: 15px; outline: none; font-family: inherit; font-size: 1rem;
+        }
+        input:focus { border-color: var(--primary); }
+
+        .time-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+        .slot { background: white; padding: 16px; border-radius: 16px; text-align: center; cursor: pointer; font-weight: 700; border: 2px solid #f1f5f9; color: var(--text-sub); }
+        .slot.active { border-color: var(--primary); background: var(--primary); color: white; }
+
+        .card-aula { 
+            background: white; padding: 20px; border-radius: 24px; margin-bottom: 12px; 
+            display: flex; justify-content: space-between; align-items: center;
+            border: 1px solid #f1f5f9; box-shadow: 0 4px 6px rgba(0,0,0,0.02);
+        }
+        .badge-time { background: #f1f5f9; color: var(--primary); padding: 6px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 800; }
+
+        .btn-relembrar {
+            font-size: 0.65rem; font-weight: 800; color: var(--green); text-decoration: none;
+            background: #ecfdf5; padding: 6px 10px; border-radius: 8px; margin-right: 10px; text-transform: uppercase;
+        }
+
+        #custom-toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #0f172a; color: white; padding: 14px 28px; border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); z-index: 2000;
+            font-weight: 700; text-align: center; max-width: 90%;
+            transition: opacity 0.3s ease;
+        }
+        #custom-confirm {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(4px); display: none; justify-content: center; align-items: center; z-index: 1999;
+        }
+        .confirm-box { width: 85%; max-width: 360px; text-align: center; }
+
+        #modal-senha { 
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); 
+            backdrop-filter: blur(8px); display: none; justify-content: center; align-items: center; z-index: 1000; 
+        }
+
+        .resumo-item {
+            padding: 14px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .resumo-item:last-child {
+            border-bottom: none;
+        }
+        .badge-aula-concluida {
+            display: inline-block;
+            background: #f1f5f9;
+            color: var(--text-sub);
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 4px 8px;
+            border-radius: 6px;
+            margin-top: 6px;
+            margin-right: 6px;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+    <!-- Script do Supabase Database via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div id="custom-toast" class="hidden">
+        <span id="toast-message"></span>
+    </div>
+
+    <div id="custom-confirm">
+        <div class="confirm-box card-ui">
+            <h3 style="margin-bottom: 12px; color: var(--primary);">Confirmação</h3>
+            <p id="confirm-message" style="color: var(--text-sub); margin-bottom: 24px; font-size: 0.95rem;"></p>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-outline" onclick="closeConfirm(false)" style="padding: 14px; border-radius: 14px; margin: 0;">Não</button>
+                <button class="btn btn-primary" onclick="closeConfirm(true)" style="padding: 14px; border-radius: 14px; margin: 0; background: var(--primary);">Sim</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-senha">
+        <div class="card-ui" style="width: 85%; text-align: center;">
+            <h2 style="margin-bottom:10px;">Acesso Restrito</h2>
+            <p style="color:var(--text-sub); font-size:0.9rem; margin-bottom:20px;">Digite a senha do instrutor</p>
+            <input type="password" id="input-senha" placeholder="••••" style="text-align: center; font-size: 1.5rem; letter-spacing: 8px;">
+            <button class="btn btn-primary" onclick="validarSenha()">Entrar no Painel</button>
+            <button onclick="fecharSenha()" style="background:none; border:none; color:var(--text-sub); margin-top:20px; cursor:pointer; font-weight:700;">Voltar</button>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <header>
+            <img src="logo.png" alt="Logo" class="logo-img">
+        </header>
+
+        <main id="home">
+            <div style="height: 45vh; display: flex; flex-direction: column; justify-content: center; gap: 15px;">
+                <button class="btn btn-primary" onclick="irPara('cliente')">Agendar Minha Aula</button>
+                <button class="btn btn-outline" onclick="abrirSenha()">Painel do Instrutor</button>
+            </div>
+        </main>
+
+        <main id="cliente" class="hidden">
+            <div style="margin-bottom: 25px; cursor:pointer; font-weight: 800; color: var(--primary); display: flex; align-items: center;" onclick="irPara('home')">
+                <span style="font-size: 1.2rem; margin-right: 8px;">←</span> VOLTAR
+            </div>
+            
+            <span class="label-modern">1. Selecione o Dia</span>
+            <div class="card-ui">
+                <div class="cal-header">
+                    <div class="nav-btn" id="btn-prev-cliente" onclick="mudarMes(-1)">‹</div>
+                    <div class="mes-nome" id="mes-nome-cliente">...</div>
+                    <div class="nav-btn" onclick="mudarMes(1)">›</div>
+                </div>
+                <div class="days-grid" id="cal-days-cliente"></div>
+            </div>
+
+            <div id="fluxo-horario" class="hidden">
+                <span class="label-modern">2. Tipo de Instrução</span>
+                <select id="servico" onchange="gerarHorarios()">
+                    <option value="50">Aula Carro (Cat. B)</option>
+                    <option value="50">Aula Moto (Cat. A)</option>
+                    <option value="100">Aula Dupla (100 min)</option>
+                </select>
+
+                <span class="label-modern">3. Horários Disponíveis</span>
+                <div class="time-grid" id="lista-horarios"></div>
+
+                <div id="finalizar" class="hidden" style="margin-top:30px;">
+                    <span class="label-modern">4. Seus Dados</span>
+                    <input type="text" id="nome-cliente" placeholder="Nome Completo">
+                    <input type="tel" id="telefone" placeholder="WhatsApp com DDD (00) 00000-0000" maxlength="15" oninput="aplicarMascaraTelefone(this)">
+                    <button class="btn btn-primary" id="btn-finalizar-agendamento" onclick="confirmarAgendamento()">Finalizar Agendamento</button>
+                    <button class="btn btn-outline" onclick="agendarNovaAula()">Voltar ao Inicio</button>
+                </div>
+            </div>
+        </main>
+
+        <main id="pro" class="hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom:25px;">
+                <span onclick="irPara('home')" style="cursor:pointer; font-weight: 800; color: var(--primary);">← SAIR</span>
+                <span id="label-dia-pro" style="font-weight:800; color:var(--green); font-size:0.85rem;"></span>
+            </div>
+            <div class="card-ui">
+                <div class="cal-header">
+                    <div class="nav-btn" onclick="mudarMes(-1)">‹</div>
+                    <div class="mes-nome" id="mes-nome-pro">...</div>
+                    <div class="nav-btn" onclick="mudarMes(1)">›</div>
+                </div>
+                <div class="days-grid" id="cal-days-pro"></div>
+            </div>
+            
+            <span class="label-modern">Aulas Agendadas</span>
+            <div id="lista-agendamentos"></div>
+
+            <span class="label-modern" id="titulo-resumo" style="margin-top: 35px;">Resumo Mensal de Aulas</span>
+            
+            <input type="text" id="busca-resumo" placeholder="🔍 Pesquisar aluno no resumo..." oninput="renderResumo()" style="font-size: 0.9rem; padding: 14px; margin-bottom: 15px; border-radius: 14px; border: 2px solid #e2e8f0;" class="hidden">
+            
+            <div id="resumo-clientes" class="card-ui"></div>
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // CONFIGURAÇÃO DO BANCO DE DADOS SUPABASE
+        // ==========================================
+        const SUPABASE_URL = "SUA_URL_DO_SUPABASE"; 
+        const SUPABASE_ANON_KEY = "SUA_CHAVE_ANON_DO_SUPABASE";
+        
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const SENHA_PRO = "2024"; 
+        const START = 7 * 60;   
+        const END = 20 * 60;     
+
+        let agendaGlobal = [];
+        
+        const HOJE_REAL = new Date();
+        HOJE_REAL.setHours(0,0,0,0);
+
+        let dataAtual = new Date();
+        let mesAtual = dataAtual.getMonth();
+        let anoAtual = dataAtual.getFullYear();
+        let diaFocoCliente = null;
+        let diaFocoPro = dataAtual.getDate();
+        let slotSelecionado = null;
+        const NOMES_MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+
+        // Carrega dados iniciais do banco de dados na inicialização do app
+        async function carregarDadosBanco() {
+            try {
+                const { data, error } = await supabase.from('agendamentos').select('*');
+                if (error) throw error;
+                agendaGlobal = data || [];
+                const telaAtiva = document.getElementById('cliente').classList.contains('hidden') ? (document.getElementById('pro').classList.contains('hidden') ? 'home' : 'pro') : 'cliente';
+                renderCalendario(telaAtiva);
+            } catch (err) {
+                console.error("Erro ao carregar dados do Supabase:", err.message);
+                showToast("Erro ao conectar com a nuvem.");
+            }
+        }
+
+        function showToast(mensagem) {
+            const toast = document.getElementById('custom-toast');
+            document.getElementById('toast-message').innerText = mensaje;
+            toast.classList.remove('hidden');
+            setTimeout(() => { toast.classList.add('hidden'); }, 3000);
+        }
+
+        let confirmCallback = null;
+        function showConfirm(mensagem, callback) {
+            document.getElementById('confirm-message').innerText = mensagem;
+            document.getElementById('custom-confirm').style.display = 'flex';
+            confirmCallback = callback;
+        }
+
+        function closeConfirm(resultado) {
+            document.getElementById('custom-confirm').style.display = 'none';
+            if (resultado && confirmCallback) confirmCallback();
+            confirmCallback = null;
+        }
+
+        function aplicarMascaraTelefone(input) {
+            let valor = input.value.replace(/\D/g, "");
+            if (valor.length > 11) valor = valor.substring(0, 11);
+            
+            if (valor.length > 6) {
+                input.value = `(${valor.substring(0, 2)}) ${valor.substring(2, 7)}-${valor.substring(7)}`;
+            } else if (valor.length > 2) {
+                input.value = `(${valor.substring(0, 2)}) ${valor.substring(2)}`;
+            } else if (valor.length > 0) {
+                input.value = `(${valor}`;
+            } else {
+                input.value = "";
+            }
+        }
+
+        function irPara(tela) {
+            document.querySelectorAll('main').forEach(m => m.classList.add('hidden'));
+            document.getElementById(tela).classList.remove('hidden');
+            
+            dataAtual = new Date();
+            mesAtual = dataAtual.getMonth();
+            anoAtual = dataAtual.getFullYear();
+
+            if (tela === 'pro') {
+                document.getElementById('busca-resumo').value = "";
+                diaFocoPro = dataAtual.getDate();
+            }
+            
+            if (tela === 'cliente') {
+                diaFocoCliente = null;
+                document.getElementById('fluxo-horario').classList.add('hidden');
+                document.getElementById('finalizar').classList.add('hidden');
+                document.getElementById('nome-cliente').value = "";
+                document.getElementById('telefone').value = "";
+            }
+
+            renderCalendario(tela);
+            window.scrollTo(0,0);
+        }
+
+        function mudarMes(dir) {
+            if (document.getElementById('cliente').classList.contains('hidden') === false) {
+                const testeData = new Date(anoAtual, mesAtual + dir, 1);
+                if (testeData.getFullYear() < HOJE_REAL.getFullYear() || (testeData.getFullYear() === HOJE_REAL.getFullYear() && testeData.getMonth() < HOJE_REAL.getMonth())) {
+                    return;
+                }
+            }
+
+            mesAtual += dir;
+            if (mesAtual < 0) { mesAtual = 11; anoAtual--; }
+            else if (mesAtual > 11) { mesAtual = 0; anoAtual++; }
+            
+            document.getElementById('busca-resumo').value = "";
+            
+            const telaAtiva = document.getElementById('cliente').classList.contains('hidden') ? 'pro' : 'cliente';
+            renderCalendario(telaAtiva);
+        }
+
+        function renderCalendario(tipo) {
+            if (tipo === 'home') return;
+            const grid = document.getElementById(tipo === 'cliente' ? 'cal-days-cliente' : 'cal-days-pro');
+            const nomeMes = document.getElementById(tipo === 'cliente' ? 'mes-nome-cliente' : 'mes-nome-pro');
+            
+            if (tipo === 'cliente') {
+                const btnPrev = document.getElementById('btn-prev-cliente');
+                if (anoAtual === HOJE_REAL.getFullYear() && mesAtual === HOJE_REAL.getMonth()) {
+                    btnPrev.classList.add('disabled');
+                } else {
+                    btnPrev.classList.remove('disabled');
+                }
+            }
+
+            nomeMes.innerText = `${NOMES_MESES[mesAtual]} ${anoAtual}`;
+            grid.innerHTML = `<div class="weekday">D</div><div class="weekday">S</div><div class="weekday">T</div><div class="weekday">Q</div><div class="weekday">Q</div><div class="weekday">S</div><div class="weekday">S</div>`;
+            
+            const primeiroDia = new Date(anoAtual, mesAtual, 1).getDay();
+            const diasNoMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+            
+            for(let i=0; i<primeiroDia; i++) grid.innerHTML += '<div class="day empty"></div>';
+            
+            for(let d=1; d<=diasNoMes; d++) {
+                const temEvento = agendaGlobal.some(a => a.dia == d && a.mes == mesAtual && a.ano == anoAtual);
+                const sel = (tipo === 'cliente' && diaFocoCliente == d) || (tipo === 'pro' && diaFocoPro == d);
+                
+                const dataIterada = new Date(anoAtual, mesAtual, d);
+                const ehPassado = dataIterada < HOJE_REAL;
+
+                const diaDiv = document.createElement('div');
+                
+                if (tipo === 'cliente' && ehPassado) {
+                    diaDiv.className = `day disabled`;
+                } else {
+                    diaDiv.className = `day ${temEvento ? 'has-event' : ''} ${sel ? 'selected' : ''}`;
+                    diaDiv.onclick = () => {
+                        if(tipo === 'cliente') { 
+                            diaFocoCliente = d; 
+                            document.getElementById('fluxo-horario').classList.remove('hidden'); 
+                            gerarHorarios(); 
+                        }
+                        else { 
+                            diaFocoPro = d; 
+                            renderProList(); 
+                        }
+                        renderCalendario(tipo);
+                    };
+                }
+                
+                diaDiv.innerText = d;
+                grid.appendChild(diaDiv);
+            }
+            if(tipo === 'pro') renderProList();
+        }
+
+        function gerarHorarios() {
+            const duracao = parseInt(document.getElementById('servico').value); 
+            const container = document.getElementById('lista-horarios');
+            container.innerHTML = "";
+            
+            document.getElementById('finalizar').classList.add('hidden');
+            slotSelecionado = null;
+
+            for (let t = START; t + duracao <= END; t += 30) {
+                const ocupado = agendaGlobal.some(a => a.dia == diaFocoCliente && a.mes == mesAtual && a.ano == anoAtual && (t < a.fim && (t + duracao) > a.inicio));
+                if (!ocupado) {
+                    const h = Math.floor(t / 60).toString().padStart(2, '0');
+                    const m = (t % 60).toString().padStart(2, '0');
+                    const div = document.createElement('div');
+                    div.className = 'slot';
+                    div.innerText = `${h}:${m}`;
+                    div.onclick = () => {
+                        document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+                        div.classList.add('active');
+                        slotSelecionado = { inicio: t, fim: t + duracao };
+                        
+                        document.getElementById('finalizar').classList.remove('hidden');
+                        document.getElementById('finalizar').scrollIntoView({ behavior: 'smooth' });
+                    };
+                    container.appendChild(div);
+                }
+            }
+
+            if (container.innerHTML === "") {
+                container.innerHTML = "<p style='grid-column: span 3; text-align:center; color:var(--text-sub); font-size:0.9rem; padding:15px; font-weight:600;'>Nenhum horário disponível para esta opção neste dia.</p>";
+            }
+        }
+
+        async function confirmarAgendamento() {
+            const nome = document.getElementById('nome-cliente').value.replace(/\s+/g, ' ').trim();
+            const tel = document.getElementById('telefone').value.replace(/\D/g,'');
+            const btn = document.getElementById('btn-finalizar-agendamento');
+            
+            if(!nome || nome.length < 3) return showToast("Por favor, digite o nome completo do aluno.");
+            if(tel.length < 10 || tel.length > 11) return showToast("Por favor, preencha o WhatsApp com um DDD válido.");
+            
+            btn.disabled = true;
+            btn.innerText = "Agendando...";
+
+            const novoAgendamento = { 
+                dia: diaFocoCliente, 
+                mes: mesAtual, 
+                ano: anoAtual, 
+                inicio: slotSelecionado.inicio, 
+                fim: slotSelecionado.fim, 
+                nome: nome, 
+                telefone: tel, 
+                servico: document.getElementById('servico').options[document.getElementById('servico').selectedIndex].text 
+            };
+
+            try {
+                const { data, error } = await supabase.from('agendamentos').insert([novoAgendamento]).select();
+                if (error) throw error;
+                
+                // Adiciona localmente para atualizar a UI imediatamente
+                agendaGlobal.push(data[0]);
+                
+                showToast("Agendamento realizado com sucesso!");
+                document.getElementById('nome-cliente').value = "";
+                document.getElementById('telefone').value = "";
+                document.getElementById('finalizar').classList.add('hidden');
+                slotSelecionado = null;
+                gerarHorarios();
+            } catch (err) {
+                console.error(err);
+                showToast("Erro ao salvar o agendamento no banco.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Finalizar Agendamento";
+            }
+        }
+
+        function abrirSenha() { 
+            document.getElementById('input-senha').value = "";
+            document.getElementById('modal-senha').style.display = 'flex'; 
+        }
+        
+        function fecharSenha() { document.getElementById('modal-senha').style.display = 'none'; }
+        
+        function validarSenha() { 
+            if(document.getElementById('input-senha').value === SENHA_PRO) { 
+                fecharSenha(); 
+                irPara('pro'); 
+            } else { 
+                showToast("Senha incorreta."); 
+            } 
+        }
+
+        function renderProList() {
+            const lista = document.getElementById('lista-agendamentos');
+            lista.innerHTML = "";
+            
+            const emMes = agendaGlobal.filter(a => a.mes == mesAtual && a.ano == anoAtual);
+            const eventos = emMes.filter(a => a.dia == diaFocoPro).sort((a,b) => a.inicio - b.inicio);
+            document.getElementById('label-dia-pro').innerText = `${diaFocoPro} de ${NOMES_MESES[mesAtual]}`;
+            
+            if(eventos.length === 0) {
+                lista.innerHTML = "<p style='text-align:center; color:gray; padding:30px; font-weight:600;'>Nenhuma aula para este dia.</p>";
+            }
+            
+            eventos.forEach((a) => {
+                const hI = Math.floor(a.inicio / 60).toString().padStart(2, '0');
+                const mI = (a.inicio % 60).toString().padStart(2, '0');
+                const horaStr = `${hI}:${mI}`;
+                
+                // Mapeia o id gerado no Supabase para remoção precisa
+                const idBanco = a.id;
+                const msg = window.encodeURIComponent(`Olá ${a.nome}, passando para lembrar da sua aula de hoje às ${horaStr}. Até já!`);
+
+                lista.innerHTML += `
+                    <div class="card-aula">
+                        <div>
+                            <h4 style="font-size:0.95rem; margin-bottom:4px;">${a.nome}</h4>
+                            <p style="font-size:0.7rem; color:var(--primary); font-weight:800;">${a.servico}</p>
+                        </div>
+                        <div style="text-align:right;">
+                            <div class="badge-time">${horaStr}</div>
+                            <div style="margin-top:10px; display:flex; align-items:center; justify-content:flex-end;">
+                                <a href="https://wa.me/55${a.telefone}?text=${msg}" target="_blank" class="btn-relembrar">Relembrar</a>
+                                <span onclick="solicitarCancelamento(${idBanco})" style="cursor:pointer; font-size:1.2rem; opacity:0.6;">🗑️</span>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+
+            renderResumo();
+        }
+
+        function renderResumo() {
+            const resumoDiv = document.getElementById('resumo-clientes');
+            const tituloResumo = document.getElementById('titulo-resumo');
+            const buscaInput = document.getElementById('busca-resumo');
+            
+            resumoDiv.innerHTML = "";
+            const agendamentosMes = agendaGlobal.filter(a => a.mes == mesAtual && a.ano == anoAtual);
+            
+            const dadosAlunos = {};
+            agendamentosMes.forEach(a => {
+                if (!dadosAlunos[a.nome]) {
+                    dadosAlunos[a.nome] = [];
+                }
+                const h = Math.floor(a.inicio / 60).toString().padStart(2, '0');
+                const m = (a.inicio % 60).toString().padStart(2, '0');
+                
+                dadosAlunos[a.nome].push({
+                    dia: a.dia,
+                    horario: `${h}:${m}`,
+                    timestampMinutos: a.inicio
+                });
+            });
+
+            const nomesAlunos = Object.keys(dadosAlunos);
+
+            if (nomesAlunos.length === 0) {
+                resumoDiv.classList.add('hidden');
+                tituloResumo.classList.add('hidden');
+                buscaInput.classList.add('hidden');
+            } else {
+                resumoDiv.classList.remove('hidden');
+                tituloResumo.classList.remove('hidden');
+                buscaInput.classList.remove('hidden');
+                
+                const termoBusca = buscaInput.value.toLowerCase().trim();
+                const nomesFiltrados = nomesAlunos.filter(nome => nome.toLowerCase().includes(termoBusca));
+                
+                if (nomesFiltrados.length === 0) {
+                    resumoDiv.innerHTML = `
+                        <p style="text-align: center; color: var(--text-sub); padding: 20px; font-weight: 600; font-size: 0.9rem;">
+                            Nenhum aluno encontrado para "${buscaInput.value}".
+                        </p>`;
+                    return;
+                }
+
+                nomesFiltrados.sort().forEach(nome => {
+                    const aulasDoAluno = dadosAlunos[nome];
+                    aulasDoAluno.sort((a, b) => (a.dia - b.dia) || (a.timestampMinutos - b.timestampMinutos));
+
+                    let htmlBadgesAulas = "";
+                    aulasDoAluno.forEach(aula => {
+                        htmlBadgesAulas += `<span class="badge-aula-concluida">📅 ${aula.dia}/${(mesAtual+1).toString().padStart(2, '0')} - 🕒 ${aula.horario}</span>`;
+                    });
+
+                    resumoDiv.innerHTML += `
+                        <div class="resumo-item">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                                <span style="font-weight: 600; color: var(--text-main); font-size: 0.95rem;">${nome}</span>
+                                <span style="background: #ecfdf5; color: var(--green); font-weight: 800; padding: 4px 10px; border-radius: 8px; font-size: 0.8rem;">
+                                    ${aulasDoAluno.length} aula(s)
+                                </span>
+                            </div>
+                            <button onclick="enviarRelatorioAluno('${nome}')"
+                                style="background:#0033ff;color:white;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:700;margin:10px 0;">
+                                📲 Enviar Relatório
+                            </button>
+                            <div style="display: flex; flex-wrap: wrap;">
+                                ${htmlBadgesAulas}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+        }
+
+        function enviarRelatorioAluno(nomeAluno) {
+            const aulas = agendaGlobal
+                .filter(a => a.nome === nomeAluno)
+                .sort((a,b) =>
+                    new Date(a.ano,a.mes,a.dia,a.inicio) -
+                    new Date(b.ano,b.mes,b.dia,b.inicio)
+                );
+
+            if(aulas.length === 0) return;
+
+            const telefone = aulas[0].telefone;
+
+            let texto = `📋 RELATÓRIO DE AULAS\n\nAluno: ${nomeAluno}\n\n✅ Aulas agendadas:\n\n`;
+
+            aulas.forEach(a => {
+                const h = Math.floor(a.inicio/60).toString().padStart(2,'0');
+                const m = (a.inicio%60).toString().padStart(2,'0');
+                texto += `📅 ${String(a.dia).padStart(2,'0')}/${String(a.mes+1).padStart(2,'0')}/${a.ano} às ${h}:${m}\n`;
+            });
+
+            texto += `\nTotal de aulas: ${aulas.length}`;
+
+            window.open(`https://wa.me/55${telefone}?text=${encodeURIComponent(texto)}`, "_blank");
+        }
+
+        function agendarNovaAula() {
+            document.getElementById('nome-cliente').value = "";
+            document.getElementById('telefone').value = "";
+            document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+            slotSelecionado = null;
+            document.getElementById('finalizar').classList.add('hidden');
+            showToast("Pronto para novo agendamento.");
+        }
+
+        function solicitarCancelamento(idBanco) {
+            showConfirm("Confirmar cancelamento da aula?", async () => {
+                try {
+                    const { error } = await supabase.from('agendamentos').delete().eq('id', idBanco);
+                    if (error) throw error;
+
+                    // Remove localmente
+                    agendaGlobal = agendaGlobal.filter(a => a.id !== idBanco);
+                    
+                    renderProList();
+                    renderCalendario('pro');
+                    showToast("Aula cancelada com sucesso.");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Erro ao cancelar aula no banco de dados.");
+                }
+            });
+        }
+
+        // Executa a busca no banco ao inicializar a página
+        carregarDadosBanco();
+    </script>
+</body>
+</html>
